@@ -1,0 +1,17 @@
+[package]
+name = "profilefix"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Its own workspace root so this fixture is never absorbed by a parent package.
+[workspace]
+
+# Deliberately NOT cargo's built-in defaults. `current` passes no --config, so
+# its measured bytes must reflect this manifest profile (and differ from the
+# `default` variant). This is the D-1 regression fixture.
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+strip = true

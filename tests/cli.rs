@@ -146,6 +146,57 @@ fn dry_run_reports_the_variant_matrix_without_building() {
 }
 
 #[test]
+fn current_variant_honours_the_manifest_release_profile() {
+    // D-1 regression: the `current` variant passes no --config; it must measure
+    // what the manifest's [profile.release] says, not cargo's built-in defaults.
+    // The fixture sets opt-level=z / lto=thin / codegen-units=1 / strip=true.
+    let dir = fixture("profile", "profile");
+    let work = scratch("profile-work");
+    let v = json(&[
+        "plan",
+        "--manifest",
+        dir.to_str().unwrap(),
+        "--variants",
+        "current,default",
+        "--work-dir",
+        work.to_str().unwrap(),
+        "--offline",
+        "--no-log",
+        "--emit",
+        "json",
+    ]);
+    assert_eq!(v["verdict"], "ok");
+    let variants = v["variants"].as_array().unwrap();
+    let find = |name: &str| {
+        variants
+            .iter()
+            .find(|x| x["variant"] == name)
+            .unwrap_or_else(|| panic!("variant {name} missing"))
+    };
+    let current = find("current");
+    let default = find("default");
+    let current_bytes = current["bytes"]
+        .as_u64()
+        .unwrap_or_else(|| panic!("current has no bytes: {current}"));
+    let default_bytes = default["bytes"]
+        .as_u64()
+        .unwrap_or_else(|| panic!("default has no bytes: {default}"));
+    assert_ne!(
+        current_bytes, default_bytes,
+        "current must reflect the manifest [profile.release]; if it equals `default` it is measuring cargo defaults (D-1)"
+    );
+    assert!(
+        current_bytes < default_bytes,
+        "the manifest profile is opt-level=z/lto=thin/strip; current ({current_bytes}) should be smaller than cargo defaults ({default_bytes})"
+    );
+    assert!(
+        !current["command"].as_str().unwrap().contains("--config"),
+        "current must pass no profile overrides: {}",
+        current["command"]
+    );
+}
+
+#[test]
 fn measured_plan_matches_the_reference_and_finds_a_smaller_variant() {
     let dir = fixture("plan", "tiny");
     let work = scratch("plan-work");

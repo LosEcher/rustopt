@@ -21,6 +21,20 @@
 
 ### D-1 `current` variant 必须读 manifest 实际生效的 `[profile.release]`
 
+> **状态（2026-12-29 复核）**：下面「`current` 测的是 cargo 内建默认」的怀疑**被实测否定**。
+> `variants.rs` 的 `current` 是 `no_overrides: true`，`measure.rs` 的 `cargo_argv` 不传任何
+> `profile.release.*` 覆盖，cargo 因此读取 manifest 的 `[profile.release]`。验收 fixture
+> `tests/fixtures/profile`（opt-level=z / lto=thin / codegen-units=1 / strip=true）实测：
+> `current=323,616 B`、`default=431,328 B`（2026-12-29，本机，rustopt 0.1.0）——两者不同，
+> 且 `current` 的命令行不含 `--config`。该 fixture 已固化为
+> `tests/cli.rs::current_variant_honours_the_manifest_release_profile`，防止 `current` 退化成
+> 「cargo 默认」。
+>
+> 因此 cantool 的 **1.44 MB 差（30,867,280 vs 29,424,720）与本项无关，仍然开放**：需另查
+> 出货构建与 rustopt 构建的差别（例如 Tauri CLI 注入的 features、`release.sh` 的
+> `CARGO_PROFILE_RELEASE_*` 覆盖、构建所用源码 revision / 目标三元组），不能再用
+> 「current 不读 manifest」解释。四元组进台账（本项第 2–4 条）仍值得做，但不是这个差的原因。
+
 **问题（CONFIRMED，跨仓交叉印证）**：
 - 本仓已修过一次同类缺陷：`check` 在产物由其它 profile 产生时仍测 `--release`，报 940,720 B 而实际交付 571,536 B，为此加了 `--build-profile`；
 - 下游 `cantool/scripts/size-gate.sh:19-27` 与 `cantool/TODO.md:24` 记录：本工具 advisory 报 **30,867,280 B**，实际交付 **29,424,720 B**，**差 1.44 MB，cause open**。症状指向 **`current` variant 测的是 cargo 内建默认值，而不是 manifest 里的 `[profile.release]`**。cantool 目前用「强制交叉校验真实产物」绕过。

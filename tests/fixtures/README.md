@@ -20,3 +20,4 @@ cargo run -- plan --manifest "$dir"
 |---|---|
 | `tiny` | a package with no `[profile]` at all: the `default` variant must land within a hair of it |
 | `guarded` | a package that implements its exit-code contract with `catch_unwind`: `panic = "abort"` must be reported as banned, with the call site as evidence |
+| `profile` | a non-default `[profile.release]` (opt-level=z / lto=thin / strip): `current` must differ from `default` — the D-1 regression |
