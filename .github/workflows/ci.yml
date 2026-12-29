@@ -159,8 +159,30 @@ jobs:
         with:
           name: ${{ matrix.asset }}
           path: dist/*
+
+  publish:
+    name: publish release assets
+    # One job creates the release after every build has uploaded its binary. Three
+    # matrix jobs each calling the release API raced to create the same release,
+    # and a partial failure left no idempotent way to finish publishing. The
+    # workflow default token is read-only, so this job requests contents: write.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum rustopt-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
