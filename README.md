@@ -84,15 +84,16 @@ If you want to measure it anyway, ask for it: `--variants tuned,abort`.
 
 ## Install
 
-Not on crates.io yet — install from git:
+From crates.io:
+
+```sh
+cargo install rustopt --locked
+```
+
+or from git / build it in place:
 
 ```sh
 cargo install --git https://github.com/LosEcher/rustopt --locked
-```
-
-or build it in place:
-
-```sh
 cargo build --release --manifest-path path/to/rustopt/Cargo.toml         # fast: cargo defaults
 cargo build --profile dist --manifest-path path/to/rustopt/Cargo.toml    # small: for shipping
 ```
