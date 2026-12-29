@@ -327,11 +327,32 @@ fn cmd_plan(args: &Args) -> Result<ExitCode, String> {
     if args.has("--ephemeral") {
         let _ = std::fs::remove_dir_all(&work);
     }
-    if p.verdict == "error" {
-        eprintln!("rustopt: no variant produced a measurement (exit 2)");
-        return Ok(ExitCode::from(2));
+    let code = plan_exit_code(&p.verdict);
+    if code != 0 {
+        eprintln!(
+            "rustopt: plan verdict {} — {} (exit {})",
+            p.verdict,
+            match p.verdict.as_str() {
+                "partial" => "some variants failed while others were measured; the matrix was not fully judged",
+                _ => "no variant produced a measurement",
+            },
+            code
+        );
+        return Ok(ExitCode::from(code));
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// `plan` verdict → process exit (SM-rust-06): only a fully measured matrix
+/// (`ok`) or a dry run (`dry-run`) is success. `partial` means at least one
+/// variant failed while another was measured — that is "could not judge the
+/// whole matrix", exit 2, not a passing plan (the 2026-11-08 two-level fold).
+/// Anything unrecognised is also treated as "could not judge".
+fn plan_exit_code(verdict: &str) -> u8 {
+    match verdict {
+        "ok" | "dry-run" => 0,
+        _ => 2,
+    }
 }
 
 fn cmd_check(args: &Args) -> Result<ExitCode, String> {
@@ -540,5 +561,15 @@ mod tests {
         std::fs::write(d.join("a/b/y"), vec![0u8; 5]).unwrap();
         assert_eq!(dir_size(&d).unwrap(), 15);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn plan_verdicts_map_to_exit_codes() {
+        // SM-rust-06: a partially built matrix is "could not judge" (2), never 0.
+        assert_eq!(plan_exit_code("ok"), 0);
+        assert_eq!(plan_exit_code("dry-run"), 0);
+        assert_eq!(plan_exit_code("partial"), 2);
+        assert_eq!(plan_exit_code("error"), 2);
+        assert_eq!(plan_exit_code("something-else"), 2);
     }
 }

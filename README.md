@@ -157,6 +157,10 @@ is not built from cargo's built-in `release`.
 measure (missing manifest, no bin target, failed build). A broken build therefore never
 looks like a passing gate.
 
+`plan` exits `0` only for a fully measured matrix (`verdict: ok`) or a `--dry-run`;
+`verdict: partial` (some variants failed while others were measured) and `error` exit `2`
+— the whole matrix was not judged, so it is not a passing plan.
+
 **Gate what you actually ship.** `check` measures `--release` by default, so a package
 that ships from a named profile — the two-profile convention below, for instance — would
 otherwise pass or fail on an artifact nobody uploads. Name the profile you publish from:
