@@ -104,7 +104,7 @@ cargo build --profile dist --manifest-path path/to/rustopt/Cargo.toml    # small
 `dist` profile:
 
 ```toml
-[profile.release]        # developers + pull-request CI: nothing overridden
+[profile.release]        # developers + CI: nothing overridden
 [profile.dist]           # release assets only
 inherits = "release"     # required — cargo errors out on a custom profile without it
 opt-level = "z"
